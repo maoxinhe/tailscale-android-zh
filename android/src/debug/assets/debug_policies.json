@@ -1,0 +1,22 @@
+{
+  "_": "本机预置策略：直接连自建 Headscale，跳过引导与官方登录入口。构建时打包进 debug APK。",
+
+  "enabled": true,
+
+  "policies": {
+    "LoginURL": "https://hs.camzy.tech:44338",
+    "AuthKey": "hskey-auth-p-eMdRYBDHue-cmeGrSqxs3iNAabYYh_hmdyqfHVsG5XQDplXNuf4Mc9zpW2ML13sOlexDjj_4HEn",
+    "AuthKey.ConnectAutomatically": true,
+    "ForceEnabled": true,
+    "OnboardingFlow": "hide",
+    "ExitNodesPicker": "hide",
+    "RunExitNode": "hide",
+    "ManageTailnetLock": "hide",
+    "TestMenu": "hide",
+    "UpdateMenu": "hide",
+    "ResetToDefaults": "hide",
+    "UseTailscaleDNSSettings": "user-decides",
+    "ExitNodeAllowLANAccess": "user-decides",
+    "Hostname": "maoxinhe-android"
+  }
+}

@@ -188,11 +188,6 @@ private fun SettingsScreen(
         )
       }
 
-      if (state.isAdmin && !isTv) {
-        Lists.ItemDivider()
-        AdminTextView(openAdmin)
-      }
-
       Lists.SectionDivider()
       ListItemText(
           R.string.dns_settings,
@@ -261,14 +256,7 @@ private fun SettingsScreen(
       }
 
       Lists.SectionDivider()
-      ListItemText(R.string.bug_report, onClick = nav.onNavigateToBugReport)
-
-      Lists.ItemDivider()
-      ListItemText(
-          R.string.about_tailscale,
-          subtitle = "${stringResource(id = R.string.version)} ${state.appVersion}",
-          onClick = nav.onNavigateToAbout,
-      )
+      Lists.MutedHeader(text = "${stringResource(id = R.string.version)} ${state.appVersion}")
 
       // TODO: put a heading for the debug section
       if (state.isDebugBuild) {
