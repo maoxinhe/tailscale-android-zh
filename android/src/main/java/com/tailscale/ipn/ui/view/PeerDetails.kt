@@ -186,8 +186,8 @@ private fun PeerDetailsScreen(
     isTv: Boolean,
 ) {
   var showRemoveConfirm by remember { mutableStateOf(false) }
-  val primaryAddress =
-      state.node.Addresses.firstOrNull { it.contains('.') } ?: state.node.Addresses.firstOrNull()
+  val nodeAddresses = state.node.Addresses ?: listOf()
+  val primaryAddress = nodeAddresses.firstOrNull { it.contains('.') } ?: nodeAddresses.firstOrNull()
 
   Scaffold(
       topBar = {

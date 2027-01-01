@@ -82,7 +82,8 @@ class PeerDetailsViewModel(
   fun removeDevice() {
     val peer = node.value ?: return
     if (_removing.value) return
-    val ip = peer.Addresses.firstOrNull { it.contains('.') } ?: peer.Addresses.firstOrNull()
+    val addresses = peer.Addresses ?: listOf()
+    val ip = addresses.firstOrNull { it.contains('.') } ?: addresses.firstOrNull()
     if (ip == null) {
       _removeMessage.value = "拿不到这台设备的 tailnet 地址"
       return
