@@ -119,8 +119,8 @@ class SftpViewModel : ViewModel() {
                     SftpEntry(
                         name = entry.filename,
                         path = joinPath(path, entry.filename),
-                        isDir = entry.attribs.isDir,
-                        size = entry.attribs.size,
+                        isDir = entry.attrs.isDir,
+                        size = entry.attrs.size,
                     )
                   }
                   .sortedWith(compareBy({ !it.isDir }, { it.name.lowercase() }))
