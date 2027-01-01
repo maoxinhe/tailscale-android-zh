@@ -45,7 +45,7 @@ jobs:
           ls -l android/build/outputs/apk/debug/
 
       - name: Upload APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: tailscale-zh-arm64-apk
           path: android/build/outputs/apk/debug/*.apk
