@@ -1,0 +1,52 @@
+name: Build Chinese APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install NDK and build tools
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          echo "SDK=$SDK"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "ndk;23.1.7779620" "build-tools;36.0.0" "platforms;android-36" > /dev/null 2>&1 || true
+          ls "$SDK/ndk"
+          export ANDROID_NDK_HOME="$(ls -d $SDK/ndk/* | head -1)"
+          echo "NDK=$ANDROID_NDK_HOME"
+
+      - name: Build debug APK (arm64 only)
+        env:
+          GOMOBILE_TARGET: android/arm64
+          GOMOBILE_BUILD_TAGS: ts_omit_cachenetmap
+        run: |
+          make tailscale-debug.apk 2>&1 | tail -40
+          ls -l android/build/outputs/apk/debug/
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: tailscale-zh-arm64-apk
+          path: android/build/outputs/apk/debug/*.apk
+          retention-days: 30
