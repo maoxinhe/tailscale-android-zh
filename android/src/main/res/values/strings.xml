@@ -22,6 +22,8 @@
     <string name="search_ellipsis">搜索…</string>
     <string name="dismiss">忽略</string>
     <string name="no_results">无结果</string>
+    <string name="no_apps_found">未找到可用的应用</string>
+    <string name="load_failed">加载失败，请重试</string>
     <string name="back">返回</string>
     <string name="clear_search">清除搜索</string>
     <string name="off">关</string>

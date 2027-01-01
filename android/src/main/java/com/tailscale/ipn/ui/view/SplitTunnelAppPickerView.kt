@@ -6,8 +6,11 @@ package com.tailscale.ipn.ui.view
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -54,6 +57,8 @@ fun SplitTunnelAppPickerView(
     model: SplitTunnelAppPickerViewModel = viewModel(),
 ) {
   val installedApps by model.installedApps.collectAsState()
+  val loading by model.loading.collectAsState()
+  val loadFailed by model.loadFailed.collectAsState()
   val selectedPackageNames by model.selectedPackageNames.collectAsState()
   val allowSelected by model.allowSelected.collectAsState()
   val builtInDisallowedPackageNames: List<String> = App.get().builtInDisallowedPackageNames
@@ -132,17 +137,35 @@ fun SplitTunnelAppPickerView(
               )
           )
         }
-        if (installedApps.isEmpty()) {
+        if (loading) {
           item("spinner") {
             Box(
-                modifier = Modifier.fillMaxSize().padding(innerPadding),
+                modifier = Modifier.fillMaxWidth().height(180.dp),
                 contentAlignment = Alignment.Center,
             ) {
               CircularProgressIndicator(
-                  modifier = Modifier.width(64.dp),
+                  modifier = Modifier.size(48.dp),
                   color = MaterialTheme.colorScheme.secondary,
                   trackColor = MaterialTheme.colorScheme.surfaceVariant,
               )
+            }
+          }
+        } else if (installedApps.isEmpty()) {
+          item("empty") {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 48.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+              Text(
+                  text =
+                      stringResource(
+                          if (loadFailed) R.string.load_failed else R.string.no_apps_found
+                      ),
+                  color = MaterialTheme.colorScheme.secondary,
+              )
+              TextButton(onClick = { model.reload() }) {
+                Text(stringResource(R.string.try_again))
+              }
             }
           }
         } else {
@@ -156,6 +179,7 @@ fun SplitTunnelAppPickerView(
                 }
 
             ListItem(
+                modifier = Modifier.animateItem(),
                 headlineContent = { Text(app.name, fontWeight = FontWeight.SemiBold) },
                 leadingContent = {
                   Image(
