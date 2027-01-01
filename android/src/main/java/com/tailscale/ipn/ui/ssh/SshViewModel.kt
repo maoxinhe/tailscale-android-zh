@@ -74,7 +74,7 @@ class SshViewModel : ViewModel() {
   }
 
   private fun openShell(target: SshTarget) {
-    val s = SshConnection.open(target)
+    val s = SshConnection.openAuto(target)
     val ch = s.openChannel("shell") as ChannelShell
     ch.setPtyType("xterm")
     val input = ch.inputStream

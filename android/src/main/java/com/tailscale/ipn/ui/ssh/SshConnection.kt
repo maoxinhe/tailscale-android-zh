@@ -11,12 +11,38 @@ import java.util.Properties
 /** Shared JSch plumbing for the terminal and the file manager. */
 object SshConnection {
 
+  /**
+   * Connects, trying the remembered port and a couple of common sshd ports. Self-hosted boxes
+   * either expose the standard 22 or a nonstandard sandbox port, and the user should not have to
+   * know which.
+   */
+  fun openAuto(target: SshTarget): Session {
+    val host = target.host.trim().substringBefore('/')
+    val explicit = target.port.trim().toIntOrNull()
+    val candidates =
+        listOfNotNull(SshStore.rememberedPort(host), explicit, 22, 32090).distinct().filter { it in 1..65535 }
+    var lastError: Exception? = null
+    for (port in candidates) {
+      try {
+        val session = open(target.copy(host = host, port = port.toString()), 8000)
+        SshStore.rememberPort(host, port)
+        return session
+      } catch (e: Exception) {
+        lastError = e
+        val message = e.message ?: ""
+        if (message.contains("Auth fail") || message.contains("Auth cancel")) throw e
+      }
+    }
+    throw lastError ?: IllegalStateException("无法连接到 $host")
+  }
+
   fun open(target: SshTarget, timeoutMs: Int = 15000): Session {
     val jsch = JSch()
     if (target.usesKey) {
       jsch.addIdentity("tailscale-ui-key", target.privateKey.toByteArray(), null, null)
     }
-    val session = jsch.getSession(target.user, target.host, target.portNumber)
+    val session =
+        jsch.getSession(target.user, target.host.trim().substringBefore('/'), target.portNumber)
     if (target.password.isNotEmpty()) {
       session.setPassword(target.password)
     }

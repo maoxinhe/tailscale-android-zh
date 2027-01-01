@@ -5,7 +5,6 @@ package com.tailscale.ipn.ui.ssh
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.jcraft.jsch.ChannelSftp
 import com.jcraft.jsch.Session
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,8 +12,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.FileInputStream
-import java.io.FileOutputStream
 
 data class SftpEntry(
     val name: String,
@@ -47,7 +44,6 @@ class SftpViewModel : ViewModel() {
   val error: StateFlow<String?> = _error
 
   private var session: Session? = null
-  private var sftp: ChannelSftp? = null
 
   fun setTarget(target: SshTarget) {
     _target.value = target
@@ -70,25 +66,25 @@ class SftpViewModel : ViewModel() {
       val result =
           runCatching {
             withContext(Dispatchers.IO) {
-              val s = SshConnection.open(target)
-              val ch = s.openChannel("sftp") as ChannelSftp
-              ch.connect(15000)
-              session = s
-              sftp = ch
-              SshStore.lastTarget = target
-              ch
+              val opened = SshConnection.openAuto(target)
+              val home = runCatching { RemoteShell.home(opened) }.getOrElse { "/" }
+              opened to home
             }
           }
       result
-          .onSuccess {
+          .onSuccess { pair ->
+            session = pair.first
+            SshStore.lastTarget = target.copy(password = "", privateKey = SshKeyStore.privateKeyPem())
             _connected.value = true
-            val start = runCatching { it.home }.getOrElse { "/" }
-            loadPath(start)
+            loadPath(pair.second)
           }
           .onFailure {
-            _error.value = it.message ?: "连接失败"
+            val raw = it.message ?: "连接失败"
+            _error.value =
+                if (raw.contains("Auth fail") || raw.contains("Auth cancel"))
+                    "认证失败：密码不对，或这台服务器只接受密钥登录。"
+                else raw
             disconnect()
-            _error.value = it.message ?: "连接失败"
           }
       _busy.value = false
     }
@@ -105,8 +101,7 @@ class SftpViewModel : ViewModel() {
   fun up() {
     val current = _cwd.value
     if (current == "/" || current.isEmpty()) return
-    val parent = current.substringBeforeLast('/', "/").ifEmpty { "/" }
-    loadPath(parent)
+    loadPath(current.substringBeforeLast('/', "/").ifEmpty { "/" })
   }
 
   private fun loadPath(path: String) {
@@ -115,25 +110,17 @@ class SftpViewModel : ViewModel() {
       val result =
           runCatching {
             withContext(Dispatchers.IO) {
-              val ch = sftp ?: error("未连接")
-              @Suppress("UNCHECKED_CAST") val raw = ch.ls(path) as List<Any>
-              raw.map { it as ChannelSftp.LsEntry }
-                  .filter { it.filename != "." && it.filename != ".." }
-                  .map { entry ->
-                    SftpEntry(
-                        name = entry.filename,
-                        path = joinPath(path, entry.filename),
-                        isDir = entry.attrs.isDir,
-                        size = entry.attrs.size,
-                    )
-                  }
-                  .sortedWith(compareBy({ !it.isDir }, { it.name.lowercase() }))
+              val s = session ?: error("未连接")
+              RemoteShell.list(s, path)
             }
           }
       result
-          .onSuccess {
+          .onSuccess { raw ->
             _cwd.value = path
-            _entries.value = it
+            _entries.value =
+                raw
+                    .map { SftpEntry(it.name, joinPath(path, it.name), it.isDir, it.size) }
+                    .sortedWith(compareBy({ !it.isDir }, { it.name.lowercase() }))
             _error.value = null
           }
           .onFailure { _error.value = it.message ?: "读取目录失败" }
@@ -146,15 +133,15 @@ class SftpViewModel : ViewModel() {
       val result =
           runCatching {
             withContext(Dispatchers.IO) {
-              val ch = sftp ?: error("未连接")
-              val dir = SshStore.transferDir
-              val target = File(dir, entry.name)
-              FileOutputStream(target).use { out -> ch.get(entry.path, out) }
+              val s = session ?: error("未连接")
+              val data = RemoteShell.readFile(s, entry.path)
+              val target = File(SshStore.transferDir, entry.name)
+              target.writeBytes(data)
               target
             }
           }
       result
-          .onSuccess { _message.value = "已下载到 ${it.absolutePath}" }
+          .onSuccess { _message.value = "已下载到本机文件：${it.name}" }
           .onFailure { _error.value = it.message ?: "下载失败" }
     }
   }
@@ -164,9 +151,9 @@ class SftpViewModel : ViewModel() {
       val result =
           runCatching {
             withContext(Dispatchers.IO) {
-              val ch = sftp ?: error("未连接")
+              val s = session ?: error("未连接")
               val remote = joinPath(_cwd.value, file.name)
-              FileInputStream(file).use { input -> ch.put(input, remote) }
+              RemoteShell.writeFile(s, remote, file.readBytes())
               remote
             }
           }
@@ -184,8 +171,8 @@ class SftpViewModel : ViewModel() {
       val result =
           runCatching {
             withContext(Dispatchers.IO) {
-              val ch = sftp ?: error("未连接")
-              if (entry.isDir) ch.rmdir(entry.path) else ch.rm(entry.path)
+              val s = session ?: error("未连接")
+              RemoteShell.remove(s, entry.path, entry.isDir)
             }
           }
       result
@@ -206,9 +193,7 @@ class SftpViewModel : ViewModel() {
   }
 
   fun disconnect() {
-    runCatching { sftp?.disconnect() }
     runCatching { session?.disconnect() }
-    sftp = null
     session = null
     _connected.value = false
     _entries.value = listOf()
