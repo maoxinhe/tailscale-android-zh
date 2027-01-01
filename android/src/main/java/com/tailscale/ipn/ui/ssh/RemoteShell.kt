@@ -7,6 +7,7 @@ import com.jcraft.jsch.ChannelExec
 import com.jcraft.jsch.Session
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.util.Base64
 
 /**
  * Runs one-shot commands over the SSH connection. The self-hosted servers we talk to only expose an
@@ -60,6 +61,9 @@ object RemoteShell {
 
   private fun quote(path: String): String = "'" + path.replace("'", "'\\''") + "'"
 
+  // A single argv entry is capped at 128 KiB by the remote kernel; base64 grows by 4/3.
+  private const val CHUNK_SIZE = 32 * 1024
+
   data class RawEntry(val name: String, val isDir: Boolean, val size: Long)
 
   /** Lists one directory. Uses `find -printf` so names with spaces survive intact. */
@@ -87,11 +91,36 @@ object RemoteShell {
     return if (home.startsWith("/")) home else "/"
   }
 
-  fun readFile(session: Session, path: String): ByteArray =
-      exec(session, "cat -- ${quote(path)}").requireOk().stdout
+  fun sizeOf(session: Session, path: String): Long {
+    val result = exec(session, "stat -c %s -- ${quote(path)}")
+    return result.text.trim().toLongOrNull() ?: -1L
+  }
 
+  fun readFile(session: Session, path: String): ByteArray {
+    val expected = sizeOf(session, path)
+    val data = exec(session, "cat -- ${quote(path)}").requireOk().stdout
+    if (expected >= 0 && data.size.toLong() != expected) {
+      error("下载不完整：期望 $expected 字节，实际 ${data.size} 字节")
+    }
+    return data
+  }
+
+  /**
+   * Uploads by appending base64 chunks with `base64 -d`, instead of streaming into `cat`'s stdin.
+   * Command output based transfer never depends on the channel's EOF handling, so it cannot hang
+   * half way through a file.
+   */
   fun writeFile(session: Session, path: String, data: ByteArray) {
-    exec(session, "cat > ${quote(path)}", stdin = data).requireOk()
+    exec(session, ": > ${quote(path)}").requireOk()
+    if (data.isEmpty()) return
+    for (chunk in data.asList().chunked(CHUNK_SIZE)) {
+      val b64 = Base64.getEncoder().encodeToString(chunk.toByteArray())
+      exec(session, "printf '%s' '$b64' | base64 -d >> ${quote(path)}").requireOk()
+    }
+    val written = sizeOf(session, path)
+    if (written != data.size.toLong()) {
+      error("上传不完整：期望 ${data.size} 字节，服务器上只有 $written 字节")
+    }
   }
 
   fun remove(session: Session, path: String, isDir: Boolean) {
