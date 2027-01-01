@@ -33,6 +33,14 @@
 
 
     <!-- Strings for the built-in SSH terminal and SFTP file manager -->
+    <string name="peer_remote_section">远程操作</string>
+    <string name="peer_ssh_subtitle_ready">免密登录：本机公钥已授权</string>
+    <string name="peer_ssh_subtitle_first">首次需要输入一次密码，之后免密</string>
+    <string name="peer_sftp_subtitle">浏览、上传和下载这台设备的文件</string>
+    <string name="peer_remove_device">从 Tailnet 移除设备</string>
+    <string name="peer_remove_device_subtitle">设备会立即断开，需要重新授权才能再接入</string>
+    <string name="peer_remove_device_confirm">确定把「%1$s」从 tailnet 中移除吗？该设备会立刻掉线，凭据作废。</string>
+    <string name="peer_remove_confirm">移除设备</string>
     <string name="ssh_title">SSH 终端</string>
     <string name="ssh_subtitle">通过 SSH 登录内网服务器</string>
     <string name="sftp_subtitle">浏览、上传和下载服务器文件</string>

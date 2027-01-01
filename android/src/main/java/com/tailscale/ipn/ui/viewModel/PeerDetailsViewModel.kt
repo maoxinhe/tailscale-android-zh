@@ -11,11 +11,14 @@ import com.tailscale.ipn.ui.model.Favorites
 import com.tailscale.ipn.ui.model.Netmap
 import com.tailscale.ipn.ui.model.StableNodeID
 import com.tailscale.ipn.ui.model.Tailcfg
+import com.tailscale.ipn.ui.remote.HeadscaleAdmin
 import com.tailscale.ipn.ui.util.ComposableStringFormatter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class PeerSettingInfo(val titleRes: Int, val value: ComposableStringFormatter)
 
@@ -67,5 +70,39 @@ class PeerDetailsViewModel(
 
   fun togglePin() {
     node.value?.let { dataSource.toggleFavorite(it.StableID) }
+  }
+
+  private val _removing = MutableStateFlow(false)
+  val removing: StateFlow<Boolean> = _removing.asStateFlow()
+
+  private val _removeMessage = MutableStateFlow<String?>(null)
+  val removeMessage: StateFlow<String?> = _removeMessage.asStateFlow()
+
+  /** Removes this device from the tailnet through the control server. */
+  fun removeDevice() {
+    val peer = node.value ?: return
+    if (_removing.value) return
+    val ip = peer.Addresses.firstOrNull { it.contains('.') } ?: peer.Addresses.firstOrNull()
+    if (ip == null) {
+      _removeMessage.value = "拿不到这台设备的 tailnet 地址"
+      return
+    }
+    _removing.value = true
+    viewModelScope.launch {
+      val result =
+          runCatching {
+            withContext(Dispatchers.IO) { HeadscaleAdmin.deleteNodeByIp(ip.substringBefore('/')) }
+          }
+      _removing.value = false
+      _removeMessage.value =
+          result.fold(
+              onSuccess = { "已从 tailnet 移除 $it" },
+              onFailure = { it.message ?: "移除失败" },
+          )
+    }
+  }
+
+  fun clearRemoveMessage() {
+    _removeMessage.value = null
   }
 }

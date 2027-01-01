@@ -53,6 +53,10 @@ class SftpViewModel : ViewModel() {
     _target.value = target
   }
 
+  fun prepareFor(host: String) {
+    _target.value = SshStore.forHost(host)
+  }
+
   fun connect() {
     if (_busy.value || _connected.value) return
     val target = _target.value

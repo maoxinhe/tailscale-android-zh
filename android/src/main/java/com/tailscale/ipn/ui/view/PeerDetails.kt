@@ -19,25 +19,32 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import android.widget.Toast
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tailscale.ipn.R
 import com.tailscale.ipn.ui.components.Header
+import com.tailscale.ipn.ui.components.ListItemText
 import com.tailscale.ipn.ui.dataSource.PeerDetailsDataSource
 import com.tailscale.ipn.ui.model.Netmap
 import com.tailscale.ipn.ui.model.Tailcfg
@@ -47,6 +54,7 @@ import com.tailscale.ipn.ui.theme.short
 import com.tailscale.ipn.ui.util.AndroidTVUtil.isAndroidTV
 import com.tailscale.ipn.ui.util.Lists
 import com.tailscale.ipn.ui.util.itemsWithDividers
+import com.tailscale.ipn.ui.ssh.SshKeyStore
 import com.tailscale.ipn.ui.viewModel.PeerDetailsViewModel
 import com.tailscale.ipn.ui.viewModel.PeerDetailsViewModelFactory
 import com.tailscale.ipn.ui.viewModel.PingViewModel
@@ -57,6 +65,8 @@ fun PeerDetailsView(
     onNavigateBack: () -> Unit,
     nodeId: String,
     dataSource: PeerDetailsDataSource,
+    onNavigateToSsh: (String) -> Unit = {},
+    onNavigateToSftp: (String) -> Unit = {},
     pingViewModel: PingViewModel = viewModel(),
 ) {
   val factory =
@@ -75,6 +85,16 @@ fun PeerDetailsView(
   val currentNode = node ?: return
 
   val isPinned = favorites?.isFavoriteDevice(currentNode.StableID) == true
+  val removing by peerDetailsViewModel.removing.collectAsStateWithLifecycle()
+  val removeMessage by peerDetailsViewModel.removeMessage.collectAsStateWithLifecycle()
+  val context = LocalContext.current
+
+  androidx.compose.runtime.LaunchedEffect(removeMessage) {
+    removeMessage?.let {
+      Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+      peerDetailsViewModel.clearRemoveMessage()
+    }
+  }
 
   PeerDetailsScreen(
       state =
@@ -86,6 +106,10 @@ fun PeerDetailsView(
           ),
       startPing = { peerDetailsViewModel.startPing() },
       togglePin = { peerDetailsViewModel.togglePin() },
+      removeDevice = { peerDetailsViewModel.removeDevice() },
+      removing = removing,
+      onOpenSsh = onNavigateToSsh,
+      onOpenSftp = onNavigateToSftp,
       onBack = onNavigateBack,
       isTv = isAndroidTV(),
   )
@@ -106,13 +130,17 @@ fun PeerDetailsView(
 @Composable
 private fun AddressRow(address: String, type: String, isTv: Boolean) {
   val localClipboardManager = LocalClipboardManager.current
+  val context = LocalContext.current
 
   // Android TV doesn't have a clipboard, nor any way to use the values, so visible only.
   val modifier =
       if (isTv) {
         Modifier.focusable(false)
       } else {
-        Modifier.clickable { localClipboardManager.setText(AnnotatedString(address)) }
+        Modifier.clickable {
+          localClipboardManager.setText(AnnotatedString(address))
+          Toast.makeText(context, "已复制 $address", Toast.LENGTH_SHORT).show()
+        }
       }
 
   ListItem(
@@ -150,9 +178,17 @@ private fun PeerDetailsScreen(
     state: PeerDetailsUIState,
     startPing: () -> Unit,
     togglePin: () -> Unit,
+    removeDevice: () -> Unit,
+    removing: Boolean,
+    onOpenSsh: (String) -> Unit,
+    onOpenSftp: (String) -> Unit,
     onBack: () -> Unit,
     isTv: Boolean,
 ) {
+  var showRemoveConfirm by remember { mutableStateOf(false) }
+  val primaryAddress =
+      state.node.Addresses.firstOrNull { it.contains('.') } ?: state.node.Addresses.firstOrNull()
+
   Scaffold(
       topBar = {
         Header(
@@ -223,7 +259,61 @@ private fun PeerDetailsScreen(
       itemsWithDividers(state.node.info, key = { "info_${it.titleRes}" }) { info ->
         ValueRow(title = stringResource(id = info.titleRes), value = info.value.getString())
       }
+
+      item(key = "remoteDivider") { Lists.SectionDivider() }
+      item(key = "remoteHeader") { Lists.MutedHeader(text = stringResource(R.string.peer_remote_section)) }
+      item(key = "sshAction") {
+        ListItemText(
+            title = stringResource(R.string.ssh_title),
+            subtitle =
+                if (SshKeyStore.isInstalled(primaryAddress ?: "", "root"))
+                    stringResource(R.string.peer_ssh_subtitle_ready)
+                else stringResource(R.string.peer_ssh_subtitle_first),
+            enabled = primaryAddress != null,
+            onClick = { primaryAddress?.let(onOpenSsh) },
+        )
+      }
+      item(key = "sftpAction") {
+        ListItemText(
+            title = stringResource(R.string.sftp_title),
+            subtitle = stringResource(R.string.peer_sftp_subtitle),
+            enabled = primaryAddress != null,
+            onClick = { primaryAddress?.let(onOpenSftp) },
+        )
+      }
+      item(key = "removeAction") {
+        ListItemText(
+            title = stringResource(R.string.peer_remove_device),
+            subtitle = stringResource(R.string.peer_remove_device_subtitle),
+            destructive = true,
+            enabled = !removing,
+            onClick = { showRemoveConfirm = true },
+        )
+      }
     }
+  }
+
+  if (showRemoveConfirm) {
+    AlertDialog(
+        onDismissRequest = { showRemoveConfirm = false },
+        title = { Text(stringResource(R.string.peer_remove_device)) },
+        text = { Text(stringResource(R.string.peer_remove_device_confirm, state.node.displayName)) },
+        confirmButton = {
+          TextButton(
+              onClick = {
+                showRemoveConfirm = false
+                removeDevice()
+              }
+          ) {
+            Text(stringResource(R.string.peer_remove_confirm))
+          }
+        },
+        dismissButton = {
+          TextButton(onClick = { showRemoveConfirm = false }) {
+            Text(stringResource(R.string.cancel))
+          }
+        },
+    )
   }
 }
 
@@ -253,6 +343,10 @@ private fun PeerDetailsPreview() {
             ),
         startPing = {},
         togglePin = {},
+        removeDevice = {},
+        removing = false,
+        onOpenSsh = {},
+        onOpenSftp = {},
         onBack = {},
         isTv = false,
     )

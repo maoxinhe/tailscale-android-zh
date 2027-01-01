@@ -45,6 +45,11 @@ class SshViewModel : ViewModel() {
     _target.value = target
   }
 
+  /** Called when entering the terminal for a specific device. */
+  fun prepareFor(host: String) {
+    _target.value = SshStore.forHost(host)
+  }
+
   fun connect() {
     if (_busy.value || _connected.value) return
     val target = _target.value
@@ -57,7 +62,11 @@ class SshViewModel : ViewModel() {
     viewModelScope.launch {
       val result = runCatching { withContext(Dispatchers.IO) { openShell(target) } }
       result.onFailure {
-        _error.value = it.message ?: "连接失败"
+        val raw = it.message ?: "连接失败"
+        _error.value =
+            if (raw.contains("Auth fail") || raw.contains("Auth cancel"))
+                "认证失败。首次连接请填写密码，连上后会自动安装免密公钥；也可以手动把本机公钥加到服务器的 ~/.ssh/authorized_keys。"
+            else raw
         closeQuietly()
       }
       _busy.value = false
@@ -71,11 +80,21 @@ class SshViewModel : ViewModel() {
     val input = ch.inputStream
     val output = ch.outputStream
     ch.connect(15000)
+    // A password login authorises us to install the device key, after which key auth is used.
+    if (target.password.isNotEmpty() && !SshKeyStore.isInstalled(target.host, target.user)) {
+      SshConnection.installPublicKey(s).fold(
+          onSuccess = {
+            SshKeyStore.markInstalled(target.host, target.user)
+            appendText("[已把本机公钥写入 authorized_keys，以后免密登录]\n")
+          },
+          onFailure = { appendText("[公钥安装失败：${it.message}]\n") },
+      )
+    }
     session = s
     channel = ch
     shellIn = input
     shellOut = output
-    SshStore.lastTarget = target
+    SshStore.lastTarget = target.copy(password = "", privateKey = SshKeyStore.privateKeyPem())
     _connected.value = true
     appendText("已连接到 ${target.user}@${target.host}:${target.portNumber}\n")
     readerJob = viewModelScope.launch(Dispatchers.IO) { readLoop() }

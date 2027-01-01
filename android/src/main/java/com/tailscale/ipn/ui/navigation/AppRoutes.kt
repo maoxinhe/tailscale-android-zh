@@ -17,4 +17,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable data class PeerDetailsRoute(val nodeId: String)
 
+@Serializable data class PeerSshRoute(val host: String, val nodeName: String = "")
+
+@Serializable data class PeerSftpRoute(val host: String, val nodeName: String = "")
+
 @Serializable data object IntroRoute

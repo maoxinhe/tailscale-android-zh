@@ -3,6 +3,7 @@
 
 package com.tailscale.ipn.ui.ssh
 
+import com.jcraft.jsch.ChannelExec
 import com.jcraft.jsch.JSch
 import com.jcraft.jsch.Session
 import java.util.Properties
@@ -28,6 +29,28 @@ object SshConnection {
     session.setConfig(config)
     session.connect(timeoutMs)
     return session
+  }
+
+  /**
+   * Appends our public key to the remote `~/.ssh/authorized_keys` so that later logins can use key
+   * auth only. Runs over an exec channel on an already authenticated session.
+   */
+  fun installPublicKey(session: Session): Result<Unit> = runCatching {
+    val pub = SshKeyStore.publicKeyLine()
+    if (pub.isBlank()) error("本机密钥还没生成")
+    val quoted = pub.replace("'", "'\\''")
+    val command =
+        "mkdir -p ~/.ssh && chmod 700 ~/.ssh && touch ~/.ssh/authorized_keys && " +
+            "(grep -qF '$quoted' ~/.ssh/authorized_keys || echo '$quoted' >> ~/.ssh/authorized_keys) && " +
+            "chmod 600 ~/.ssh/authorized_keys && echo INSTALLED_OK"
+    val channel = session.openChannel("exec") as ChannelExec
+    channel.setCommand(command)
+    val input = channel.inputStream
+    channel.connect(15000)
+    val output = input.bufferedReader().use { it.readText() }
+    channel.disconnect()
+    if (!output.contains("INSTALLED_OK")) error("服务器拒绝了公钥安装：${output.trim().take(200)}")
+    Unit
   }
 
   /** Removes the escape sequences a remote shell emits so the output stays readable. */

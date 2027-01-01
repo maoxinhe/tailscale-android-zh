@@ -48,6 +48,7 @@ import com.tailscale.ipn.ui.util.AndroidTVUtil
 @Composable
 fun SshTerminalView(
     backToSettings: () -> Unit,
+    initialHost: String? = null,
     model: SshViewModel = viewModel(),
     isTv: Boolean = AndroidTVUtil.isAndroidTV(),
 ) {
@@ -63,6 +64,14 @@ fun SshTerminalView(
   var password by remember { mutableStateOf(target.password) }
   var input by remember { mutableStateOf("") }
   var showConnectPanel by remember { mutableStateOf(true) }
+
+  LaunchedEffect(initialHost) {
+    if (initialHost != null) {
+      model.prepareFor(initialHost)
+      host = initialHost
+      user = model.target.value.user
+    }
+  }
 
   val listState = rememberLazyListState()
   LaunchedEffect(lines.size) {
@@ -132,9 +141,10 @@ fun SshTerminalView(
                   model.setTarget(
                       SshTarget(
                           host = host.trim(),
-                          port = port.trim().ifEmpty { "22" },
+                          port = port.trim().ifEmpty { "32090" },
                           user = user.trim(),
                           password = password,
+                          privateKey = model.target.value.privateKey,
                       )
                   )
                   model.connect()

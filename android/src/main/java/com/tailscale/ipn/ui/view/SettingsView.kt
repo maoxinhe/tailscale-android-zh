@@ -223,6 +223,7 @@ private fun SettingsScreen(
         ListItemText(R.string.subnet_routing, onClick = nav.onNavigateToSubnetRouting)
       }
 
+      if (!state.isMDMConfigured) {
       Lists.ItemDivider()
       ListItemSwitch(
           R.string.client_remote_logging_enabled,
@@ -241,24 +242,12 @@ private fun SettingsScreen(
             }
           },
       )
+      }
 
       if (!isTv) {
         Lists.ItemDivider()
         ListItemText(R.string.permissions, onClick = nav.onNavigateToPermissions)
       }
-
-      Lists.SectionDivider()
-      ListItemText(
-          title = stringResource(R.string.ssh_title),
-          subtitle = stringResource(R.string.ssh_subtitle),
-          onClick = nav.onNavigateToSsh,
-      )
-      Lists.ItemDivider()
-      ListItemText(
-          title = stringResource(R.string.sftp_title),
-          subtitle = stringResource(R.string.sftp_subtitle),
-          onClick = nav.onNavigateToSftp,
-      )
 
       state.managedByOrganization?.let {
         Lists.ItemDivider()
@@ -313,8 +302,6 @@ private fun SettingsPreview() {
                 onNavigateToManagedBy = {},
                 onNavigateToUserSwitcher = {},
                 onNavigateToPermissions = {},
-                onNavigateToSsh = {},
-                onNavigateToSftp = {},
                 onNavigateBackHome = {},
                 onBackToSettings = {},
             ),

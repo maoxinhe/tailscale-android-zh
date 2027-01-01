@@ -69,6 +69,8 @@ import com.tailscale.ipn.ui.navigation.HealthRoute
 import com.tailscale.ipn.ui.navigation.IntroRoute
 import com.tailscale.ipn.ui.navigation.MainRoute
 import com.tailscale.ipn.ui.navigation.PeerDetailsRoute
+import com.tailscale.ipn.ui.navigation.PeerSftpRoute
+import com.tailscale.ipn.ui.navigation.PeerSshRoute
 import com.tailscale.ipn.ui.navigation.SearchRoute
 import com.tailscale.ipn.ui.navigation.SettingsRoute
 import com.tailscale.ipn.ui.navigation.backTo
@@ -88,6 +90,8 @@ import com.tailscale.ipn.ui.view.MainViewNavigation
 import com.tailscale.ipn.ui.view.PeerDetailsView
 import com.tailscale.ipn.ui.view.PrimaryActionButton
 import com.tailscale.ipn.ui.view.SearchView
+import com.tailscale.ipn.ui.view.SftpBrowserView
+import com.tailscale.ipn.ui.view.SshTerminalView
 import com.tailscale.ipn.ui.view.TaildropDirectoryPickerPrompt
 import com.tailscale.ipn.ui.viewModel.AppViewModel
 import com.tailscale.ipn.ui.viewModel.MainViewModel
@@ -335,6 +339,26 @@ class MainActivity : ComponentActivity() {
                     onNavigateBack = { navController.popBackStack() },
                     nodeId = route.nodeId,
                     dataSource = dataSource,
+                    onNavigateToSsh = { host ->
+                      navController.navigate(PeerSshRoute(host, ""))
+                    },
+                    onNavigateToSftp = { host ->
+                      navController.navigate(PeerSftpRoute(host, ""))
+                    },
+                )
+              }
+              composable<PeerSshRoute> { entry ->
+                val route = entry.toRoute<PeerSshRoute>()
+                SshTerminalView(
+                    backToSettings = { navController.popBackStack() },
+                    initialHost = route.host,
+                )
+              }
+              composable<PeerSftpRoute> { entry ->
+                val route = entry.toRoute<PeerSftpRoute>()
+                SftpBrowserView(
+                    backToSettings = { navController.popBackStack() },
+                    initialHost = route.host,
                 )
               }
               composable<IntroRoute>(exitTransition = { fadeOut(animationSpec = tween(150)) }) {

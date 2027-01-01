@@ -64,6 +64,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import android.widget.Toast
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalUriHandler
@@ -886,6 +887,10 @@ fun DeviceDropdownMenu(
   val localClipboardManager = LocalClipboardManager.current
   val favorites by viewModel.favorites.collectAsState()
   val isFavorite = favorites?.isFavoriteDevice(peer.StableID) == true
+  val context = LocalContext.current
+  fun toast(text: String) {
+    Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+  }
 
   DropdownMenu(
       expanded = true,
@@ -918,6 +923,7 @@ fun DeviceDropdownMenu(
         text = { Text(text = stringResource(R.string.copy_magic_dns_address)) },
         onClick = {
           viewModel.copyMagicDNSAddress(peer, localClipboardManager)
+          toast("已复制 MagicDNS 主机名")
           viewModel.hidePeerDropdownMenu()
         },
     )
@@ -931,6 +937,7 @@ fun DeviceDropdownMenu(
         text = { Text(text = stringResource(R.string.copy_ipv4_address)) },
         onClick = {
           viewModel.copyIPV4Address(peer, localClipboardManager)
+          toast("已复制 IPv4 地址")
           viewModel.hidePeerDropdownMenu()
         },
     )
@@ -944,6 +951,7 @@ fun DeviceDropdownMenu(
         text = { Text(text = stringResource(R.string.copy_ipv6_address)) },
         onClick = {
           viewModel.copyIPV6Address(peer, localClipboardManager)
+          toast("已复制 IPv6 地址")
           viewModel.hidePeerDropdownMenu()
         },
     )
@@ -964,6 +972,7 @@ fun DeviceDropdownMenu(
         },
         onClick = {
           viewModel.togglePin(peer)
+          toast(if (isFavorite) "已取消固定" else "已固定到常用设备")
           viewModel.hidePeerDropdownMenu()
         },
     )
