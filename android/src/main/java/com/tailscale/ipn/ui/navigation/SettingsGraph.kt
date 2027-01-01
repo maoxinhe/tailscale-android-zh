@@ -26,6 +26,8 @@ import com.tailscale.ipn.ui.view.ManagedByView
 import com.tailscale.ipn.ui.view.NotificationsView
 import com.tailscale.ipn.ui.view.PermissionsView
 import com.tailscale.ipn.ui.view.SettingsView
+import com.tailscale.ipn.ui.view.SftpBrowserView
+import com.tailscale.ipn.ui.view.SshTerminalView
 import com.tailscale.ipn.ui.view.SplitTunnelAppPickerView
 import com.tailscale.ipn.ui.view.SubnetRoutingView
 import com.tailscale.ipn.ui.view.TaildropDirView
@@ -63,6 +65,10 @@ import kotlinx.serialization.Serializable
 
 @Serializable private data object NotificationsRoute
 
+@Serializable private data object SshRoute
+
+@Serializable private data object SftpRoute
+
 @Serializable private data object LoginWithAuthKeyRoute
 
 @Serializable private data object LoginWithCustomControlRoute
@@ -89,6 +95,8 @@ fun NavGraphBuilder.settingsGraph(
           onNavigateToManagedBy = { navController.navigate(ManagedByRoute) },
           onNavigateToUserSwitcher = { navController.navigate(UserSwitcherRoute) },
           onNavigateToPermissions = { navController.navigate(PermissionsRoute) },
+          onNavigateToSsh = { navController.navigate(SshRoute) },
+          onNavigateToSftp = { navController.navigate(SftpRoute) },
           onBackToSettings = navController.backTo<SettingsRoute>(),
           onNavigateBackHome = navController.backTo<MainRoute>(),
       )
@@ -169,6 +177,8 @@ fun NavGraphBuilder.settingsGraph(
     composable<NotificationsRoute> {
       NotificationsView(navController.backTo<PermissionsRoute>(), onOpenAppSettings)
     }
+    composable<SshRoute> { SshTerminalView(navController.backTo<SettingsRoute>()) }
+    composable<SftpRoute> { SftpBrowserView(navController.backTo<SettingsRoute>()) }
     composable<LoginWithAuthKeyRoute> {
       val dataSource = remember { LoginActionsDataSourceImpl() }
       LoginWithAuthKeyView(customLoginNav = customLoginNav, dataSource = dataSource)

@@ -247,6 +247,19 @@ private fun SettingsScreen(
         ListItemText(R.string.permissions, onClick = nav.onNavigateToPermissions)
       }
 
+      Lists.SectionDivider()
+      ListItemText(
+          title = stringResource(R.string.ssh_title),
+          subtitle = stringResource(R.string.ssh_subtitle),
+          onClick = nav.onNavigateToSsh,
+      )
+      Lists.ItemDivider()
+      ListItemText(
+          title = stringResource(R.string.sftp_title),
+          subtitle = stringResource(R.string.sftp_subtitle),
+          onClick = nav.onNavigateToSftp,
+      )
+
       state.managedByOrganization?.let {
         Lists.ItemDivider()
         ListItemText(
@@ -300,6 +313,8 @@ private fun SettingsPreview() {
                 onNavigateToManagedBy = {},
                 onNavigateToUserSwitcher = {},
                 onNavigateToPermissions = {},
+                onNavigateToSsh = {},
+                onNavigateToSftp = {},
                 onNavigateBackHome = {},
                 onBackToSettings = {},
             ),

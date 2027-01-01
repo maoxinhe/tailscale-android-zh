@@ -86,6 +86,9 @@ dependencies {
   implementation(platform(libs.androidx.compose.bom))
   implementation(libs.androidx.compose.material3)
   implementation(libs.androidx.compose.material.icons)
+
+  // SSH / SFTP client used by the built-in terminal and file manager.
+  implementation("com.github.mwiede:jsch:0.2.20")
   implementation(libs.androidx.compose.ui)
   debugImplementation(libs.androidx.compose.ui.tooling)
   implementation(libs.androidx.compose.ui.toolingPreview)

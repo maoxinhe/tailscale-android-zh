@@ -31,6 +31,29 @@
     <string name="try_again">重试</string>
     <string name="cancel">取消</string>
 
+
+    <!-- Strings for the built-in SSH terminal and SFTP file manager -->
+    <string name="ssh_title">SSH 终端</string>
+    <string name="ssh_subtitle">通过 SSH 登录内网服务器</string>
+    <string name="sftp_subtitle">浏览、上传和下载服务器文件</string>
+    <string name="ssh_connection">连接设置</string>
+    <string name="ssh_host">主机</string>
+    <string name="ssh_port">端口</string>
+    <string name="ssh_user">用户名</string>
+    <string name="ssh_password">密码</string>
+    <string name="ssh_connecting">连接中…</string>
+    <string name="ssh_send">发送</string>
+    <string name="ssh_clear">清屏</string>
+    <string name="ssh_hint">输入命令</string>
+    <string name="sftp_title">文件管理</string>
+    <string name="sftp_local_files">本机文件</string>
+    <string name="sftp_up">上一级</string>
+    <string name="sftp_refresh">刷新</string>
+    <string name="sftp_upload">上传</string>
+    <string name="sftp_download">下载</string>
+    <string name="sftp_delete">删除</string>
+    <string name="sftp_no_local_files">还没有文件，先从远端下载一些吧</string>
+
     <!-- Strings for the about screen -->
     <string name="app_name" translatable="false">Tailscale</string>
     <string name="tile_name" translatable="false">Tailscale</string>
