@@ -1,4 +1,12 @@
-# Tailscale Android Client
+# remote-tailscale-zh
+
+> Tailscale Android client with Simplified Chinese localization (BSD-3-Clause upstream)
+
+| 产品线 | 可见性 | 主语言 | 最后更新 |
+|---|---|---|---|
+| 远程控制 `camzy-remote` | 🌐 公开 | Kotlin | 2027-01-01 |
+
+## 正文
 
 https://tailscale.com
 
@@ -184,3 +192,14 @@ https://tailscale.com/company for more about us and what we're
 building.
 
 WireGuard is a registered trademark of Jason A. Donenfeld.
+
+## 同线仓库
+
+- [`crossdesk`](https://github.com/MaoKeDei/crossdesk) — CrossDesk 私有副本（上游 kunkundi/crossdesk，GPL-3.0）
+- [`remote-zml`](https://github.com/MaoKeDei/remote-zml) — 竹络远程 ZML — 跨平台远程控制客户端（C++17 / Qt 6 Widgets）
+
+---
+
+- 分类索引：[`MaoKeDei/repo-map`](https://github.com/MaoKeDei/repo-map)
+- 命名约定：`<产品线>-<角色>`；第三方项目保留上游名称并打 `third-party-fork`
+- 私有项目统一置于 `MaoKeDei` 组织
