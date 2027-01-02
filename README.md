@@ -198,7 +198,6 @@ WireGuard is a registered trademark of Jason A. Donenfeld.
 - [`crossdesk`](https://github.com/MaoKeDei/crossdesk) — CrossDesk 私有副本（上游 kunkundi/crossdesk，GPL-3.0）
 - [`remote-zml`](https://github.com/MaoKeDei/remote-zml) — 竹络远程 ZML — 跨平台远程控制客户端（C++17 / Qt 6 Widgets）
 
----
 
 - 分类索引：[`MaoKeDei/repo-map`](https://github.com/MaoKeDei/repo-map)
 - 命名约定：`<产品线>-<角色>`；第三方项目保留上游名称并打 `third-party-fork`
